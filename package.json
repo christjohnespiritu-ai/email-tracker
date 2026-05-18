@@ -1,7 +1,6 @@
 {
   "name": "email-tracker",
   "version": "1.0.0",
-  "description": "Email open tracking server",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
