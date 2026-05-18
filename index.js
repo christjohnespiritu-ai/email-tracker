@@ -79,9 +79,9 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', message: 'Tracker running' });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Tracker server running on port ${PORT}`);
-  console.log(`📍 Tracking endpoint: http://localhost:${PORT}/track?lead=ID&company=NAME`);
+  console.log(`📍 Tracking endpoint ready`);
 });
 
 app.get('/health', (req, res) => {
