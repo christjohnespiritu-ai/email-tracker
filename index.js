@@ -8,6 +8,10 @@ const NOTION_API_KEY = process.env.NOTION_API_KEY;
 // Tracking pixel (1x1 transparent GIF)
 const PIXEL = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 
+// Cooldown tracking - only count once per 5 minutes
+const recentOpens = new Map();
+const COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
+
 async function updateNotionOpens(leadId, company) {
   if (!NOTION_API_KEY) {
     console.log('  ⚠ No Notion API key configured');
@@ -55,11 +59,29 @@ app.get('/track', (req, res) => {
   const leadId = req.query.lead || 'unknown';
   const company = req.query.company || 'unknown';
   
-  console.log(`📧 ${company} opened email`);
+  // Check cooldown
+  const now = Date.now();
+  const lastOpen = recentOpens.get(leadId);
   
-  // Update Notion in background (don't wait)
-  if (leadId !== 'unknown') {
-    updateNotionOpens(leadId, company);
+  if (lastOpen && (now - lastOpen) < COOLDOWN_MS) {
+    console.log(`⏭️  ${company} - skipped (cooldown)`);
+  } else {
+    console.log(`📧 ${company} opened email`);
+    recentOpens.set(leadId, now);
+    
+    // Update Notion in background (don't wait)
+    if (leadId !== 'unknown') {
+      updateNotionOpens(leadId, company);
+    }
+  }
+  
+  // Clean old entries every 100 requests
+  if (recentOpens.size > 100) {
+    for (const [id, time] of recentOpens.entries()) {
+      if (now - time > COOLDOWN_MS) {
+        recentOpens.delete(id);
+      }
+    }
   }
   
   // Return pixel immediately
